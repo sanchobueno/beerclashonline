@@ -1,0 +1,234 @@
+// =========================
+// VARIÁVEIS PRINCIPAIS
+// =========================
+let deck = [];
+let hand = [];
+let board = [];
+let graveyard = [];
+let exile = [];
+
+let currentPhaseIndex = 0;
+let hasPlayedThisService = false;
+let isSacrificeMode = false;
+let pendingCardToPlay = null;
+let lastCardToPlay = null;
+
+const phases = [
+    "Compra",
+    "Serviço",
+    "Atribuição",
+    "Combate",
+    "Fim do Turno"
+];
+
+// =========================
+// INICIAR JOGO
+// =========================
+function initGame() {
+    deck = generateMockDeck(20);
+    shuffle(deck);
+
+    for (let i = 0; i < 5; i++) drawCard();
+
+    updateUI();
+    updatePhaseDisplay();
+}
+
+function generateMockDeck(n) {
+    let arr = [];
+    for (let i = 1; i <= n; i++) {
+        arr.push({ id: i, name: "Carta " + i });
+    }
+    return arr;
+}
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+// =========================
+// COMPRA DE CARTA
+// =========================
+function drawCard() {
+    if (deck.length === 0) return;
+    const card = deck.pop();
+    hand.push(card);
+}
+
+// =========================
+// FASES DO TURNO
+// =========================
+function updatePhaseDisplay() {
+    document.getElementById("current-phase-display").textContent =
+        "Fase Atual: " + phases[currentPhaseIndex];
+}
+
+document.getElementById("next-phase-btn").addEventListener("click", () => {
+    nextPhase();
+});
+
+function nextPhase() {
+    // Obrigar a baixar 1 carta na fase de serviço
+    if (phases[currentPhaseIndex] === "Serviço" && !hasPlayedThisService) {
+        alert("Você deve baixar ao menos 1 carta na fase de Serviço.");
+        return;
+    }
+
+    currentPhaseIndex++;
+
+    if (currentPhaseIndex >= phases.length) {
+        endTurn();
+        return;
+    }
+
+    updatePhaseDisplay();
+}
+
+function endTurn() {
+    currentPhaseIndex = 0;
+    hasPlayedThisService = false;
+    updatePhaseDisplay();
+    drawCard();
+    updateUI();
+}
+
+// =========================
+// RENDERIZAÇÃO
+// =========================
+function updateUI() {
+    renderZone("player-hand", hand, "hand");
+    renderZone("player-board", board, "board");
+    renderZone("player-graveyard", graveyard, "graveyard");
+    renderZone("player-exile", exile, "exile");
+}
+
+function renderZone(zoneId, cards, zoneType) {
+    const zone = document.getElementById(zoneId);
+    zone.innerHTML = "";
+
+    cards.forEach((card, index) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.draggable = true;
+
+        div.innerHTML = `
+            <h3>${card.name || "—"}</h3>
+            <h6>${card.type || ""}</h6>
+            <p>ABV: ${card.abv ?? "—"}</p>
+            <p>IBU: ${card.ibu ?? "—"}</p>
+            <p>EBC: ${card.ebc ?? "—"}</p>
+            <p>DRK: ${card.drk ?? "—"}</p>
+            <small>${card.description || "-"}</small>
+        `;
+
+        if (zoneType === "hand") {
+            cardEl.setAttribute("draggable", true);
+
+            cardEl.addEventListener("dragstart", (e) => {
+                e.dataTransfer.setData("card-id", card.id);
+            });
+        }
+
+        if (zoneType === "board") {
+            // Sacrifício só acontece aqui
+            cardEl.addEventListener("click", () => {
+                if (isSacrificeMode) {
+                    destroyCard(card.id);
+                }
+            });
+        }
+
+        zone.appendChild(cardEl);
+    });
+}
+
+// =========================
+// DRAG & DROP
+// =========================
+document.getElementById("player-board").addEventListener("dragover", (e) => {
+    e.preventDefault();
+});
+
+document.getElementById("player-board").addEventListener("drop", (e) => {
+    const cardId = parseInt(e.dataTransfer.getData("card-id"));
+    playCardFromHand(cardId);
+});
+
+// =========================
+// BAIXAR CARTA
+// =========================
+function playCardFromHand(cardId) {
+    if (phases[currentPhaseIndex] !== "Serviço") {
+        alert("Você só pode baixar cartas na fase de Serviço!");
+        return;
+    }
+
+    const card = hand.find(c => c.id === cardId);
+    if (!card) return;
+
+    // --- LIMITE DE 6 CARTAS NA MESA ---
+    if (board.length >= 6) {
+
+        alert("Limite da mesa atingido. Escolha 1 carta para sacrificar.");
+
+        isSacrificeMode = true;
+        pendingCardToPlay = card;
+
+        // Marcar a carta que será jogada depois
+        const handZone = document.getElementById("player-hand");
+        lastCardToPlay = [...handZone.children].find(el => parseInt(el.dataset.id) === cardId);
+        if (lastCardToPlay) lastCardToPlay.classList.add("card-to-play");
+
+        return;
+    }
+
+    // --- JOGAR NORMALMENTE ---
+    moveCardFromHandToBoard(card);
+}
+
+// =========================
+// SACRIFÍCIO
+// =========================
+function destroyCard(cardId) {
+    if (!isSacrificeMode) return;
+
+    const card = board.find(c => c.id === cardId);
+    if (!card) return;
+
+    // Remover da mesa
+    board = board.filter(c => c.id !== cardId);
+    graveyard.push(card);
+
+    // Baixar a carta pendente
+    moveCardFromHandToBoard(pendingCardToPlay);
+
+    pendingCardToPlay = null;
+    isSacrificeMode = false;
+
+    // Remover highlight da carta que seria jogada
+    if (lastCardToPlay) {
+        lastCardToPlay.classList.remove("card-to-play");
+        lastCardToPlay = null;
+    }
+
+    updateUI();
+}
+
+// =========================
+// MOVER CARTA PARA MESA
+// =========================
+function moveCardFromHandToBoard(card) {
+    hand = hand.filter(c => c.id !== card.id);
+    board.push(card);
+
+    hasPlayedThisService = true;
+    updateUI();
+}
+
+// =========================
+// INICIAR
+// =========================
+initGame();

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>BeerclashOnline- MVP</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<div id="popup-overlay" class="popup-hidden">
+    <div id="popup-box">
+        <p id="popup-message"></p>
+        <button id="popup-ok">OK</button>
+    </div>
+</div>
+
+<div id="sacrifice-overlay" class="popup-hidden">
+    <div id="sacrifice-message">Sua mesa excedeu o limite!<br>Clique em uma carta da mesa para sacrificar.</div>
+</div>
+
+<body>
+
+    <h1>BeerclashOnline- MVP</h1>
+
+    <div id="game">
+
+        <h2>Mesa</h2>
+        <div id="player-board" class="zone"></div>
+
+
+
+
+        <h2>Descarte (Cemitério)</h2>
+        <div id="player-graveyard" class="zone"></div>
+
+        <h2>Sua Mão</h2>
+        <div id="player-hand" class="zone"></div>
+        <div id="current-phase-display"></div>
+        <button id="next-phase-btn">Próxima Fase</button>
+        
+        <h2>Exílio</h2>
+        <div id="player-exile" class="zone"></div>
+
+
+    </div>
+
+   
+</body>
+<script src="main.js"></script>
+</html>
