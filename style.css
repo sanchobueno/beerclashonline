@@ -47,7 +47,7 @@ h1, h2 {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    transition: transform 0.15s, box-shadow 0.15s;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
 .card:active {
@@ -59,18 +59,18 @@ h1, h2 {
     box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 
-/* -------- MODO DE SACRIFÍCIO -------- */
+/* -------- MODO DE SACRIFÍCIO (BOARD) -------- */
 
-/* Zona da mesa fica destacada */
-.select-to-destroy {
+.sacrifice-mode {
     border-color: red !important;
-    background: #ffe5e5 !important;
+    background: #ffeaea !important;
 }
 
-/* Cartas da mesa piscam para indicar que podem ser escolhidas */
+/* CARTAS QUE PODEM SER SACRIFICADAS */
 .highlight-choice {
     animation: pulse-glow 1s infinite alternate;
     border-color: red !important;
+    cursor: pointer !important;
 }
 
 @keyframes pulse-glow {
@@ -111,20 +111,6 @@ h1, h2 {
 #player-hand {
     overflow-x: auto;
 }
-
-/* -------- EFEITO DE SACRIFÍCIO -------- */
-
-.sacrifice-mode .card {
-    outline: 3px solid red;
-    cursor: pointer;
-    animation: pulse 0.5s infinite alternate;
-}
-
-@keyframes pulse {
-    from { transform: scale(1); }
-    to   { transform: scale(1.05); }
-}
-
 
 /* ===== POPUP GENÉRICO ===== */
 
@@ -175,9 +161,60 @@ h1, h2 {
     font-size: 24px;
     font-weight: bold;
     text-align: center;
-    pointer-events: none; /* só bloqueia visuais, não interfere nos cliques nas cartas */
+    pointer-events: none; /* não bloqueia interação */
 }
 
 #sacrifice-overlay.popup-hidden {
     display: none;
 }
+
+/* ===== ROTAÇÃO DAS CARTAS ===== */
+
+/* Todas as cartas terão a rotação animada suavemente */
+/* Envolve o conteúdo da carta para permitir rotação independente */
+.card-rotate {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.2s ease;
+    transform-origin: center center;
+}
+
+/* Rotação da carta */
+.rot0 .card-rotate { transform: rotate(0deg); }
+.rot1 .card-rotate { transform: rotate(90deg); }
+.rot2 .card-rotate { transform: rotate(180deg); }
+.rot3 .card-rotate { transform: rotate(270deg); }
+
+/* O zoom no hover agora só mexe na Carta (invisível para rotação) */
+.card:hover {
+    transform: scale(1.05);
+}
+
+
+/* imagem da carta */
+.card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none; /* evita bloquear clique */
+}
+
+/* wrapper interno que gira */
+.card-rotate {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.2s ease;
+    transform-origin: center center;
+}
+
+/* rotação por classe */
+.rot0 .card-rotate { transform: rotate(0deg); }
+.rot1 .card-rotate { transform: rotate(90deg); }
+.rot2 .card-rotate { transform: rotate(180deg); }
+.rot3 .card-rotate { transform: rotate(270deg); }
+
+/* mantém zoom no hover da carta */
+.card:hover {
+    transform: scale(1.05);
+}
+
